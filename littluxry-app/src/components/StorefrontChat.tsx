@@ -47,6 +47,12 @@ export function StorefrontChat() {
     if (open) endRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, thinking, open])
 
+  useEffect(() => {
+    const openChat = () => setOpen(true)
+    window.addEventListener('littluxry:open-chat', openChat)
+    return () => window.removeEventListener('littluxry:open-chat', openChat)
+  }, [])
+
   if (hidden) return null
 
   function push(role: ChatMsg['role'], text: string) {

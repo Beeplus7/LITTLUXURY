@@ -24,6 +24,7 @@ import {
   Bookmark,
   Pencil,
   RotateCcw,
+  UserPlus,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useSupportMessages } from '@/context/SupportMessagesContext'
@@ -57,6 +58,7 @@ const NAV: NavItem[] = [
     match: 'saved',
   },
   { href: '/dashboard/orders', label: 'Orders', icon: ShoppingBag },
+  { href: '/dashboard/leads', label: 'Incoming Leads', icon: UserPlus },
   { href: '/dashboard/messages', label: 'Messages', icon: Inbox },
   { href: '/dashboard/inventory', label: 'Inventory', icon: Layers },
   { href: '/dashboard/variants', label: 'Variants Manager', icon: Palette },
@@ -85,6 +87,7 @@ function DashboardShell({ children }: { children: ReactNode }) {
   const searchParams = useSearchParams()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [paymentAlerts, setPaymentAlerts] = useState(0)
+  const [leadAlerts, setLeadAlerts] = useState(0)
   const status = searchParams.get('status')
   const viewingSaved =
     pathname.startsWith('/dashboard/products') &&
@@ -116,6 +119,18 @@ function DashboardShell({ children }: { children: ReactNode }) {
         const data = (await res.json()) as {
           unread?: number
           unpaidOrders?: number
+        }
+        try {
+          const leadsRes = await fetch('/api/incoming-leads', {
+            headers: { 'x-shop-actor': user.email },
+            cache: 'no-store',
+          })
+          if (leadsRes.ok) {
+            const leadsData = (await leadsRes.json()) as { newCount?: number }
+            if (!cancelled) setLeadAlerts(leadsData.newCount || 0)
+          }
+        } catch {
+          /* ignore leads badge errors */
         }
         if (!cancelled) {
           setPaymentAlerts(
@@ -193,13 +208,15 @@ function DashboardShell({ children }: { children: ReactNode }) {
               ? String(unreadCount)
               : item.href === '/dashboard/orders' && paymentAlerts > 0
                 ? String(paymentAlerts)
-                : item.match === 'saved' && savedCount > 0
-                  ? String(savedCount)
-                  : showMock && item.href === '/dashboard/orders'
-                    ? DEMO_STATS.ordersBadge
-                    : showMock && item.href === '/dashboard/reviews'
-                      ? DEMO_STATS.reviewsBadge
-                      : item.badge
+                : item.href === '/dashboard/leads' && leadAlerts > 0
+                  ? String(leadAlerts)
+                  : item.match === 'saved' && savedCount > 0
+                    ? String(savedCount)
+                    : showMock && item.href === '/dashboard/orders'
+                      ? DEMO_STATS.ordersBadge
+                      : showMock && item.href === '/dashboard/reviews'
+                        ? DEMO_STATS.reviewsBadge
+                        : item.badge
           return (
             <Link
               key={item.href}
@@ -222,6 +239,7 @@ function DashboardShell({ children }: { children: ReactNode }) {
                     'rounded-full border px-2 py-0.5 text-[11px]',
                     item.href === '/dashboard/messages' ||
                     item.href === '/dashboard/orders' ||
+                    item.href === '/dashboard/leads' ||
                     item.match === 'saved'
                       ? 'border-[#D4AF37]/40 bg-[#D4AF37]/15 text-[#D4AF37]'
                       : 'border-[#2a2a2a] bg-[#1f1f1f] text-[#9a9a9a]',
