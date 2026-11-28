@@ -16,11 +16,16 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
   }
   const notifications = await listAdminNotifications()
+  const unreadPaymentNotifications = notifications.filter(
+    (n) => !n.read && n.type === 'payment',
+  ).length
   return NextResponse.json({
     ok: true,
     notifications,
     unread: await unreadAdminNotificationCount(),
+    /** Legacy name: unseen PayPal rows in orders.json (not wishlist leads) */
     unpaidOrders: await unreadOrderCount(),
+    unreadPayments: unreadPaymentNotifications,
   })
 }
 

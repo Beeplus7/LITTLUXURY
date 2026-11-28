@@ -79,12 +79,20 @@ export default function OrdersPage() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="serif text-3xl">Orders</h1>
-          <p className="mt-1 text-[13px] text-[#8a8a8a]">
+          <p className="mt-1 max-w-2xl text-[13px] text-[#8a8a8a]">
             {hasLive
               ? `${orders.length} paid PayPal order${orders.length === 1 ? '' : 's'}`
               : showMock
                 ? 'Showing demo orders — live PayPal payments appear here automatically'
                 : 'No live orders yet — completed PayPal checkouts land here'}
+            {' '}
+            <span className="text-[#6a655c]">
+              Wishlist / “order now” forms are under{' '}
+              <Link href="/dashboard/leads" className="text-[#D4AF37]">
+                Incoming Leads
+              </Link>
+              , not this list.
+            </span>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

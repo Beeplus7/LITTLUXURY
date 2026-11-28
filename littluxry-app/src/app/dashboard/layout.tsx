@@ -120,6 +120,7 @@ function DashboardShell({ children }: { children: ReactNode }) {
         const data = (await res.json()) as {
           unread?: number
           unpaidOrders?: number
+          unreadPayments?: number
         }
         try {
           const leadsRes = await fetch('/api/incoming-leads', {
@@ -135,7 +136,10 @@ function DashboardShell({ children }: { children: ReactNode }) {
         }
         if (!cancelled) {
           setPaymentAlerts(
-            Math.max(data.unpaidOrders || 0, data.unread || 0),
+            Math.max(
+              data.unpaidOrders || 0,
+              data.unreadPayments || 0,
+            ),
           )
         }
       } catch {
