@@ -126,8 +126,15 @@ export function OrderCapturePrompt() {
           email: email.trim(),
           phone: phone.trim(),
           location: 'USA',
-          interests: mode === 'exit' ? 'Exit-intent notify me' : 'Shop capture prompt',
-          productUrl,
+          interests:
+            mode === 'exit'
+              ? '10% off Fringe Muse Hobo — exit intent'
+              : 'Shop capture prompt',
+          productUrl:
+            mode === 'exit'
+              ? 'https://litt-luxury.com/shop/fringe-black'
+              : productUrl,
+          notes: mode === 'exit' ? 'BOT4 exit popup — 10% Fringe Muse' : undefined,
           consent: true,
           source: 'order_capture_prompt',
           utmSource: 'shop',
@@ -179,7 +186,7 @@ export function OrderCapturePrompt() {
         {done
           ? 'Request received'
           : mode === 'exit'
-            ? 'Want this in Emerald?'
+            ? 'Wait — 10% off Fringe Muse Hobo'
             : 'Ready to order?'}
       </p>
       {done ? (
@@ -190,7 +197,7 @@ export function OrderCapturePrompt() {
         <>
           <p className="mt-1.5 text-[14px] leading-snug text-[#e8e6e1]">
             {mode === 'exit'
-              ? 'Leave email + phone here — we notify you and chat to order with fast delivery.'
+              ? 'Get 10% off the Fringe Muse Hobo — leave email + phone for instant confirmation and atelier follow-up.'
               : 'Leave name, email, and phone — we attend every request. No account needed.'}
           </p>
           <form onSubmit={onSubmit} className="mt-3 space-y-2">
