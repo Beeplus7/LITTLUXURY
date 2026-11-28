@@ -86,6 +86,8 @@ type AuthContextValue = {
 
 const STORAGE_KEY = 'littluxry_auth'
 const DEMO_SESSION_KEY = 'littluxry_demo_session'
+/** Persists password/local admin login across reloads when Supabase session is missing. */
+const LOCAL_ADMIN_SESSION_KEY = 'littluxry_admin_session'
 const DEMO_EMAIL = 'owner@littluxry.com'
 const DEMO_PASSWORD = 'admin123'
 
@@ -116,6 +118,84 @@ function setDemoSessionActive(on: boolean) {
   } catch {
     /* ignore */
   }
+}
+
+function writeLocalAdminSession(u: {
+  email: string
+  name: string
+  role: AppRole
+}) {
+  try {
+    if (u.role !== 'owner' && u.role !== 'staff') {
+      localStorage.removeItem(LOCAL_ADMIN_SESSION_KEY)
+      return
+    }
+    localStorage.setItem(
+      LOCAL_ADMIN_SESSION_KEY,
+      JSON.stringify({
+        email: normalizeEmail(u.email),
+        name: u.name,
+        role: u.role,
+        at: Date.now(),
+      }),
+    )
+  } catch {
+    /* ignore */
+  }
+}
+
+function clearLocalAdminSession() {
+  try {
+    localStorage.removeItem(LOCAL_ADMIN_SESSION_KEY)
+  } catch {
+    /* ignore */
+  }
+}
+
+function readLocalAdminSession(): {
+  email: string
+  name: string
+  role: AppRole
+} | null {
+  try {
+    const raw = localStorage.getItem(LOCAL_ADMIN_SESSION_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as {
+      email?: string
+      name?: string
+      role?: AppRole
+    }
+    if (!parsed.email) return null
+    return {
+      email: normalizeEmail(parsed.email),
+      name: parsed.name || parsed.email.split('@')[0] || 'Admin',
+      role: parsed.role === 'staff' ? 'staff' : 'owner',
+    }
+  } catch {
+    return null
+  }
+}
+
+/** Restore admin if still on the team (covers reload without Supabase cookie). */
+function restoreAdminFromLocal(): User | null {
+  const staff = readLocalStaff()
+  const saved = readLocalAdminSession()
+  if (saved && isAdminEmail(staff, saved.email)) {
+    return {
+      email: saved.email,
+      name: saved.name,
+      role: roleFromStaff(saved.email),
+    }
+  }
+  const local = readLocalUser()
+  if (local?.email && isAdminEmail(staff, local.email)) {
+    return {
+      ...local,
+      email: normalizeEmail(local.email),
+      role: roleFromStaff(local.email),
+    }
+  }
+  return null
 }
 
 function roleFromStaff(email: string): AppRole {
@@ -301,18 +381,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession(next)
         if (next?.user) {
           setDemoSessionActive(false)
-          setUser(mapUser(next.user, readLocalUser()))
+          const mapped = mapUser(next.user, readLocalUser())
+          if (
+            mapped &&
+            (mapped.role === 'owner' || mapped.role === 'staff')
+          ) {
+            writeLocalAdminSession(mapped)
+          }
+          setUser(mapped)
           return
         }
+        // No Supabase session — keep local admin (password login often has no SB cookie)
         if (isDemoSessionActive()) {
           const demoLocal = readLocalUser()
           if (demoLocal && isAdminEmail(readLocalStaff(), demoLocal.email)) {
-            setUser({
+            const u = {
               ...demoLocal,
               role: roleFromStaff(demoLocal.email),
-            })
+            }
+            writeLocalAdminSession(u)
+            setUser(u)
             return
           }
+        }
+        const restored = restoreAdminFromLocal()
+        if (restored) {
+          writeLocalAdminSession(restored)
+          setUser(restored)
+          return
         }
         setUser(null)
       }
@@ -334,8 +430,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated) return
-    if (user) localStorage.setItem(STORAGE_KEY, JSON.stringify(user))
-    else localStorage.removeItem(STORAGE_KEY)
+    // Persist user profile; do not wipe on transient null (reload race).
+    // Explicit logout clears STORAGE_KEY.
+    if (user) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(user))
+      } catch {
+        /* ignore */
+      }
+      if (user.role === 'owner' || user.role === 'staff') {
+        writeLocalAdminSession(user)
+      }
+    }
   }, [user, hydrated])
 
   const login = useCallback(
@@ -410,28 +516,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               role,
               email: normalized,
             })
-            setUser(
-              mapped
-                ? { ...mapped, role, name: member.name, email: normalized }
-                : {
-                    email: normalized,
-                    name: member.name,
-                    role,
-                  },
-            )
+            const nextUser = mapped
+              ? { ...mapped, role, name: member.name, email: normalized }
+              : {
+                  email: normalized,
+                  name: member.name,
+                  role,
+                }
+            writeLocalAdminSession(nextUser)
+            setUser(nextUser)
             setSession(data.session)
             return { ok: true, role }
           }
         }
 
+        // Local admin session — survives reload even without Supabase cookies
         const role = member.role as AppRole
         setDemoSessionActive(normalized === DEMO_EMAIL)
         setSession(null)
-        setUser({
+        const localAdmin = {
           email: normalized,
           name: member.name,
           role,
-        })
+        }
+        writeLocalAdminSession(localAdmin)
+        setUser(localAdmin)
         return { ok: true, role }
       }
 
@@ -517,7 +626,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       setDemoSessionActive(email === DEMO_EMAIL)
-      setUser({ email, name: owner.name, role: 'owner' })
+      const ownerUser = { email, name: owner.name, role: 'owner' as const }
+      writeLocalAdminSession(ownerUser)
+      setUser(ownerUser)
       return { ok: true }
     },
     [supabase],
@@ -628,6 +739,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     setDemoSessionActive(false)
+    clearLocalAdminSession()
+    try {
+      localStorage.removeItem(STORAGE_KEY)
+    } catch {
+      /* ignore */
+    }
     if (supabase) await supabase.auth.signOut()
     setUser(null)
     setSession(null)

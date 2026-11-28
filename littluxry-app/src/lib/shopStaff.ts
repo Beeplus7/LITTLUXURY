@@ -92,7 +92,8 @@ export function findStaff(
 }
 
 export function isAdminEmail(state: ShopStaffState, email: string): boolean {
-  return Boolean(findStaff(state, email))
+  // Owner may be ownerEmail-only; staff are in the team list
+  return isOwnerEmail(state, email) || Boolean(findStaff(state, email))
 }
 
 export function isOwnerEmail(state: ShopStaffState, email: string): boolean {

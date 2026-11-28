@@ -126,6 +126,41 @@ export async function POST(request: Request) {
     },
   })
 
+  // Forward to GTM monitor (best-effort; same VPS)
+  try {
+    const gtmUrl =
+      process.env.GTM_SHOP_LEAD_URL ||
+      'http://127.0.0.1:3022/api/shop-lead'
+    await fetch(gtmUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(process.env.GTM_SYNC_KEY
+          ? { 'x-gtm-sync-key': process.env.GTM_SYNC_KEY }
+          : {}),
+      },
+      body: JSON.stringify({
+        id: lead.id,
+        intent: lead.intent,
+        name: lead.name,
+        email: lead.email,
+        phone: lead.phone,
+        location: lead.location,
+        brands: lead.brands,
+        interests: lead.interests,
+        productUrl: lead.productUrl,
+        notes: lead.notes,
+        source: lead.source,
+        utmSource: clean(body.utmSource ?? body.utm_source, 80),
+        utmMedium: clean(body.utmMedium ?? body.utm_medium, 80),
+        utmCampaign: clean(body.utmCampaign ?? body.utm_campaign, 120),
+        createdAt: lead.createdAt,
+      }),
+    })
+  } catch {
+    /* GTM may be offline — shop lead still saved */
+  }
+
   return NextResponse.json({ ok: true, lead })
 }
 

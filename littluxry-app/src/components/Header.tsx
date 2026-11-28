@@ -39,6 +39,18 @@ export function Header() {
 
       <div className="flex items-center gap-3">
         <Link
+          href="/drop"
+          className="hidden text-[11px] uppercase tracking-[0.16em] text-[#b8b0a4] transition hover:text-[#D4AF37] sm:inline"
+        >
+          Drop
+        </Link>
+        <Link
+          href="/wishlist"
+          className="hidden rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3 py-1.5 text-[11px] uppercase tracking-[0.16em] text-[#D4AF37] transition hover:bg-[#D4AF37]/20 sm:inline"
+        >
+          Order
+        </Link>
+        <Link
           href={
             isLoggedIn
               ? userRole === 'owner'

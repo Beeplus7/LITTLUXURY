@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { ProductCard } from '@/components/ProductCard'
 import { CategoryNav } from '@/components/CategoryNav'
@@ -47,6 +48,19 @@ function ShopContent() {
             ? activeCategory.description
             : 'Browse Women, Men, Bags, Dresses, Shoes, Sneakers, Jackets & Accessories.'}
         </p>
+
+        <Link
+          href="/wishlist?utm_source=shop&utm_medium=collection_banner"
+          className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-4 py-3.5 transition hover:border-[#D4AF37]/55 hover:bg-[#D4AF37]/15"
+        >
+          <span className="text-[13px] text-[#e8e6e1]">
+            Ready to buy or save a piece? Leave email + phone — we attend every
+            request.
+          </span>
+          <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D4AF37]">
+            Order / Wishlist →
+          </span>
+        </Link>
 
         <CategoryNav active={categorySlug} className="mt-8" />
 

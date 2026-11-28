@@ -83,6 +83,18 @@ export default function HomePage() {
               Shop collection
             </Link>
             <Link
+              href="/drop?utm_source=home&utm_medium=hero"
+              className="rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/10 px-6 py-3 text-[12px] uppercase tracking-[0.16em] text-[#D4AF37] transition hover:bg-[#D4AF37]/20"
+            >
+              Next drop waitlist
+            </Link>
+            <Link
+              href="/wishlist?utm_source=home&utm_medium=hero"
+              className="rounded-full border border-white/15 px-6 py-3 text-[12px] uppercase tracking-[0.16em] transition hover:border-[#D4AF37]/50"
+            >
+              Order / Wishlist
+            </Link>
+            <Link
               href="/shop/fringe-black"
               className="rounded-full border border-white/15 px-6 py-3 text-[12px] uppercase tracking-[0.16em] transition hover:border-[#D4AF37]/50"
             >

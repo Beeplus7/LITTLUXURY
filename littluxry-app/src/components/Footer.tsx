@@ -44,6 +44,9 @@ export function Footer() {
             <Link href="/wishlist" className="block hover:text-white">
               Order / Wishlist
             </Link>
+            <Link href="/drop" className="block hover:text-white">
+              Next drop waitlist
+            </Link>
           </div>
         </div>
         <div>

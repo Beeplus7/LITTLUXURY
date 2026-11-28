@@ -41,6 +41,7 @@ function typeLabel(type: SupportMessageType) {
 function nextMissing(pending: PendingRequest): keyof PendingRequest | null {
   if (!pending.name?.trim()) return 'name'
   if (!pending.email?.trim()) return 'email'
+  if (!pending.phone?.trim()) return 'phone'
   if (!pending.details?.trim()) return 'details'
   return null
 }
@@ -48,6 +49,7 @@ function nextMissing(pending: PendingRequest): keyof PendingRequest | null {
 function promptFor(field: keyof PendingRequest, type: SupportMessageType): string {
   if (field === 'name') return 'What’s your name?'
   if (field === 'email') return 'What’s the best email for our team to reply to?'
+  if (field === 'phone') return 'What’s the best contact number so we can attend your request?'
   if (field === 'details') {
     if (type === 'product_request') {
       return 'What product are you looking for? Include color, size, or budget if you can.'
@@ -110,6 +112,7 @@ export function suggestionsFor(pending: PendingRequest | null): string[] {
     const miss = nextMissing(pending)
     if (miss === 'name') return ['Ava Morgan', 'Cancel request']
     if (miss === 'email') return ['hello@example.com', 'Cancel request']
+    if (miss === 'phone') return ['+1 555 010 2299', 'Cancel request']
     if (miss === 'details') {
       if (pending.type === 'order_request') {
         return ['Order LL-1042 shipping update', 'Cancel request']
@@ -122,11 +125,11 @@ export function suggestionsFor(pending: PendingRequest | null): string[] {
     return ['Send to support', 'Cancel request']
   }
   return [
+    'Ready to order — leave details',
     'Show me bags',
     'I want a product',
     'Order help',
     'Talk to support',
-    'What can you do?',
   ]
 }
 
@@ -173,6 +176,26 @@ export function interpretStorefrontMessage(
           ? `Got it. ${promptFor(following, pending.type)}`
           : 'All set — say “send” and I’ll deliver this to our team.',
         actions: [{ type: 'set_field', field: 'email', value: email }],
+        suggestions: suggestionsFor(next),
+      }
+    }
+    if (miss === 'phone') {
+      const phone = text.match(PHONE_RE)?.[0]
+      if (!phone) {
+        return {
+          reply:
+            'Please share a contact number (with country code if possible) so we can attend your request.',
+          actions: [],
+          suggestions: suggestionsFor(pending),
+        }
+      }
+      const next: PendingRequest = { ...pending, phone }
+      const following = nextMissing(next)
+      return {
+        reply: following
+          ? `Thanks. ${promptFor(following, pending.type)}`
+          : 'All set — say “send” and I’ll deliver this to our team.',
+        actions: [{ type: 'set_field', field: 'phone', value: phone }],
         suggestions: suggestionsFor(next),
       }
     }
@@ -241,12 +264,14 @@ export function interpretStorefrontMessage(
   }
 
   if (
+    /\bready to order\b/.test(lower) ||
+    /\bleave details\b/.test(lower) ||
     /\b(order|shipping|tracking|delivery|refund|return)\b/.test(lower) ||
     /\bwhere is my (order|package)\b/.test(lower)
   ) {
     return {
       reply:
-        'I can open an order request for admin/support. I’ll need your name, email, and order details.',
+        'I can open an order request for admin/support. I’ll need your name, email, phone, and order details.',
       actions: [
         {
           type: 'start_request',

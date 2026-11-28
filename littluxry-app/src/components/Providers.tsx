@@ -6,6 +6,7 @@ import { ProductsProvider } from '@/context/ProductsContext'
 import { SupportMessagesProvider } from '@/context/SupportMessagesContext'
 import { UIProvider } from '@/context/UIContext'
 import { CartRecoveryReminder } from '@/components/CartRecoveryReminder'
+import { OrderCapturePrompt } from '@/components/OrderCapturePrompt'
 import { ToastProvider } from '@/lib/toast'
 import type { ReactNode } from 'react'
 
@@ -19,6 +20,7 @@ export function Providers({ children }: { children: ReactNode }) {
               <ToastProvider>
                 {children}
                 <CartRecoveryReminder />
+                <OrderCapturePrompt />
               </ToastProvider>
             </UIProvider>
           </SupportMessagesProvider>

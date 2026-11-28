@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useMemo, useState, useEffect } from 'react'
 import { Footer } from '@/components/Footer'
 import { cn } from '@/lib/cn'
 import { useToast } from '@/lib/toast'
@@ -39,6 +40,9 @@ type FormState = {
   productUrl: string
   notes: string
   consent: boolean
+  utmSource: string
+  utmMedium: string
+  utmCampaign: string
 }
 
 const EMPTY: FormState = {
@@ -51,14 +55,33 @@ const EMPTY: FormState = {
   productUrl: '',
   notes: '',
   consent: false,
+  utmSource: '',
+  utmMedium: '',
+  utmCampaign: '',
 }
 
 export default function WishlistPage() {
   const { toast } = useToast()
+  const router = useRouter()
   const [intent, setIntent] = useState<LeadIntent>('order_now')
   const [form, setForm] = useState<FormState>(EMPTY)
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState<LeadIntent | null>(null)
+
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search)
+      setForm((f) => ({
+        ...f,
+        utmSource: q.get('utm_source') || f.utmSource,
+        utmMedium: q.get('utm_medium') || f.utmMedium,
+        utmCampaign: q.get('utm_campaign') || f.utmCampaign,
+        productUrl: q.get('product') || f.productUrl,
+      }))
+    } catch {
+      /* ignore */
+    }
+  }, [])
 
   const successCopy = useMemo(() => {
     if (done === 'order_now')
@@ -96,16 +119,27 @@ export default function WishlistPage() {
           notes: form.notes,
           consent: form.consent,
           source: 'wishlist_page',
+          utmSource: form.utmSource,
+          utmMedium: form.utmMedium,
+          utmCampaign: form.utmCampaign,
         }),
       })
       const data = (await res.json()) as { error?: string }
       if (!res.ok) throw new Error(data.error || 'Could not submit')
+      const submittedName = form.name.trim()
+      const submittedEmail = form.email.trim()
       setDone(intent)
       setForm(EMPTY)
-      toast('Lead received')
+      toast('Submitted')
       if (intent === 'chat_order') {
         window.dispatchEvent(new CustomEvent('littluxry:open-chat'))
       }
+      const params = new URLSearchParams({
+        intent,
+        name: submittedName,
+        email: submittedEmail,
+      })
+      router.push(`/wishlist/confirmed?${params.toString()}`)
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Submit failed')
     } finally {
@@ -160,6 +194,10 @@ export default function WishlistPage() {
         {done ? (
           <div className="mt-8 rounded-2xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-5 py-6">
             <p className="text-[15px] text-[#e8e6e1]">{successCopy}</p>
+            <p className="mt-2 text-[13px] text-[#9a948a]">
+              Want more pieces? Submit another with extra brands or a product
+              link — we attend every contactable request.
+            </p>
             <div className="mt-4 flex flex-wrap gap-3">
               <button
                 type="button"

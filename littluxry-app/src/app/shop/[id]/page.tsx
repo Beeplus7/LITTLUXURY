@@ -10,6 +10,7 @@ import { ProductGallery } from '@/components/ProductGallery'
 import { ProductMedia } from '@/components/ProductMedia'
 import { ProductShareButtons } from '@/components/ProductShareButtons'
 import { ProductInfoAccordions } from '@/components/ProductInfoAccordions'
+import { ProductNotifyReserve } from '@/components/ProductNotifyReserve'
 import { RelatedProducts } from '@/components/RelatedProducts'
 import { useProducts } from '@/context/ProductsContext'
 import { useCart } from '@/context/CartContext'
@@ -461,6 +462,17 @@ export default function ProductPage() {
               {wished ? 'Saved' : 'Save'}
             </button>
           </div>
+
+          <ProductNotifyReserve
+            className="mt-4"
+            productId={product.id}
+            productName={product.name}
+            brands={String(
+              (product as { brand?: string; brands?: string }).brand ||
+                (product as { brands?: string }).brands ||
+                '',
+            )}
+          />
 
           <div className="mt-6 hidden gap-3 md:flex">
             <button

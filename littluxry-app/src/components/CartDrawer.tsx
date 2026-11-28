@@ -57,6 +57,13 @@ export function CartDrawer() {
               >
                 Browse the collection
               </Link>
+              <Link
+                href="/wishlist?utm_source=cart&utm_medium=empty"
+                onClick={() => setCartOpen(false)}
+                className="mt-3 block text-[12px] uppercase tracking-[0.14em] text-[#b8b0a4] underline decoration-[#D4AF37]/40"
+              >
+                Or order with details
+              </Link>
             </div>
           ) : (
             cartItems.map((item) => (
@@ -154,6 +161,13 @@ export function CartDrawer() {
               className="block rounded-full bg-[#0070BA] py-3 text-center text-[12px] font-semibold uppercase tracking-[0.16em] text-white transition hover:brightness-110"
             >
               Pay with Visa or credit using PayPal
+            </Link>
+            <Link
+              href="/wishlist?utm_source=cart&utm_medium=drawer"
+              onClick={() => setCartOpen(false)}
+              className="mt-3 block rounded-full border border-[#D4AF37]/40 py-2.5 text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-[#D4AF37]"
+            >
+              Prefer to leave order details
             </Link>
             <Link
               href="/cart"

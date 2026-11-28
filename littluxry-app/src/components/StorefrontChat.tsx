@@ -102,14 +102,37 @@ export function StorefrontChat() {
         }
         if (action.type === 'submit_request') {
           const current = pendingRef.current
-          if (!current?.email || !current.details) {
+          if (!current?.email || !current.phone || !current.details) {
             push(
               'assistant',
-              'I still need your email and request details before sending.',
+              'I still need your email, contact number, and request details before sending.',
             )
           } else {
             const payload = buildMessagePayload(current)
             const saved = addMessage(payload)
+            // Also create Incoming Lead for admin + GTM sync
+            try {
+              await fetch('/api/incoming-leads', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  intent:
+                    payload.type === 'order_request'
+                      ? 'chat_order'
+                      : 'wishlist',
+                  name: payload.name || current.name,
+                  email: payload.email || current.email,
+                  phone: current.phone,
+                  interests: payload.body || current.details,
+                  brands: current.productHint || '',
+                  notes: `Chatbot ${payload.type}`,
+                  consent: true,
+                  source: 'storefront_chat',
+                }),
+              })
+            } catch {
+              /* support message still saved */
+            }
             setPending(null)
             pendingRef.current = null
             const kind = payload.type.split('_').join(' ')

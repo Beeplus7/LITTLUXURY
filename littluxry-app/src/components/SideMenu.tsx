@@ -93,6 +93,20 @@ export function SideMenu() {
           )}
           <div className="my-4 h-px bg-white/10" />
           <Link
+            href="/drop"
+            onClick={() => setMenuOpen(false)}
+            className="mb-1 block rounded-2xl px-4 py-3 text-[13px] uppercase tracking-[0.14em] text-[#e8e6e1] hover:text-[#D4AF37]"
+          >
+            Next drop waitlist
+          </Link>
+          <Link
+            href="/wishlist"
+            onClick={() => setMenuOpen(false)}
+            className="mb-1 block rounded-2xl border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-4 py-3 text-[13px] uppercase tracking-[0.14em] text-[#D4AF37]"
+          >
+            Order / Wishlist
+          </Link>
+          <Link
             href="/shop"
             onClick={() => setMenuOpen(false)}
             className="block rounded-2xl px-4 py-3 text-[13px] uppercase tracking-[0.18em] text-[#D4AF37]"

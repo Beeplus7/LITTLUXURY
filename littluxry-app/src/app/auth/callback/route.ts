@@ -49,9 +49,15 @@ export async function GET(request: Request) {
       const member = shop.staff.staff.find(
         (s) => s.email === email && s.active !== false,
       )
+      const isOwner =
+        Boolean(shop.staff.ownerEmail && shop.staff.ownerEmail === email) ||
+        member?.role === 'owner'
+      const isAdmin =
+        isOwner || member?.role === 'staff' || member?.role === 'owner'
+      const adminRole = isOwner ? 'owner' : member?.role === 'staff' ? 'staff' : null
 
       if (roleHint === 'admin') {
-        if (!member) {
+        if (!isAdmin || !adminRole) {
           await supabase.auth.signOut()
           return NextResponse.redirect(
             `${origin}/admin/signin?error=not_on_team`,
@@ -59,18 +65,17 @@ export async function GET(request: Request) {
         }
         await supabase.auth.updateUser({
           data: {
-            role: member.role,
-            app_role: member.role,
-            full_name: member.name,
+            role: adminRole,
+            app_role: adminRole,
+            full_name: member?.name || user?.user_metadata?.full_name || email,
           },
         })
         return NextResponse.redirect(`${origin}/dashboard`)
       }
 
-      const dest =
-        member && (member.role === 'owner' || member.role === 'staff')
-          ? `${origin}/dashboard`
-          : `${origin}${next.startsWith('/') ? next : `/${next}`}`
+      const dest = isAdmin
+        ? `${origin}/dashboard`
+        : `${origin}${next.startsWith('/') ? next : `/${next}`}`
 
       return NextResponse.redirect(dest)
     }

@@ -19,7 +19,7 @@ export function MobileNav() {
   const items = [
     { href: '/', label: 'Home', icon: Home },
     { href: '/shop', label: 'Shop', icon: LayoutGrid },
-    { href: '/shop', label: 'Search', icon: Search },
+    { href: '/wishlist', label: 'Order', icon: Search },
     { href: '#cart', label: 'Cart', icon: ShoppingBag },
     {
       href: isLoggedIn

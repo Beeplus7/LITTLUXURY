@@ -96,6 +96,7 @@ function DashboardShell({ children }: { children: ReactNode }) {
   const savedCount = products.filter(isDraftProduct).length
 
   useEffect(() => {
+    // Wait for AuthProvider hydration so reload does not false-timeout
     if (!hydrated) return
     if (!isLoggedIn || !isShopAdmin) {
       router.replace('/admin/signin')
